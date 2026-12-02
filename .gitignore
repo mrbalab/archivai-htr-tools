@@ -2,12 +2,14 @@
 *
 !.gitignore
 !README.md
+!CHANGELOG.md
 !CONTRIBUTING.md
 !SECURITY.md
 !LICENSE
 !htr_tools.py
 !examples/
 !examples/create_demo.py
+!examples/run_demo.py
 !examples/predictions.jsonl
 !examples/review-stages.jsonl
 !tests/
@@ -17,6 +19,7 @@
 !.github/workflows/tests.yml
 !docs/
 !docs/FORMAT.md
+!docs/DEMO.md
 !docs/SCOPE.md
 !docs/LICENSING.md
 !docs/REVIEW_WORKFLOW.md

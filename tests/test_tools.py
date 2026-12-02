@@ -37,6 +37,19 @@ class ToolsTests(unittest.TestCase):
         self.assertEqual(result.returncode,0)
         self.assertEqual(json.loads(result.stdout)['lines'],dict(train=1,validation=1,test=1))
 
+    def test_demo_runs_twice_outside_checkout_without_leaving_fixtures(self):
+        script=Path(__file__).resolve().parents[1]/'examples'/'run_demo.py'
+        reports=[]
+        for _ in range(2):
+            result=subprocess.run([sys.executable,str(script)],cwd=self.root,
+                                  capture_output=True,text=True,encoding='utf-8')
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            reports.append(json.loads(result.stdout))
+        self.assertEqual(reports[0],reports[1])
+        self.assertTrue(reports[0]['all_expected'])
+        self.assertTrue(reports[0]['synthetic'])
+        self.assertEqual(set(self.root.iterdir()),{self.dataset})
+
     def test_leakage_document_source_and_crop_are_detected(self):
         train=json.loads((self.dataset/'train.jsonl').read_text())
         self.change('test',document=train['document'],source_sha256=train['source_sha256'])

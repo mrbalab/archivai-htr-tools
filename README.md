@@ -4,11 +4,19 @@ Small, dependency-free tools to audit line-based handwriting recognition dataset
 
 Historical handwriting projects need reliable reference data before they can demonstrate a model improvement. This component catches missing files, unreviewed labels and exact cross-split leakage, and calculates character and word error rates for reference/prediction pairs.
 
-**Status:** early open-source prototype. No external adoption or recognition accuracy is claimed.
+**Status:** experimental v0.1.0. No external adoption or recognition accuracy is claimed. See [release notes](CHANGELOG.md).
 
 ## Try it
 
 Requires Python 3.12 or later. No cloud account, API key, model download or third-party Python package is required. Run from this repository directory:
+
+```shell
+python examples/run_demo.py
+```
+
+This repeatable demonstration checks a valid dataset, a doubtful label, deliberate cross-split leakage and known transcription errors. Its JSON report should contain `all_expected: true`. See [the worked example and expected results](docs/DEMO.md).
+
+To create persistent fixtures and try the individual commands:
 
 ```shell
 python examples/create_demo.py
@@ -56,7 +64,7 @@ The underlying problem is practical: a model should be evaluated on unseen docum
 
 ## Development and contributions
 
-Ten automated tests cover valid and invalid data, duplicate leakage, safe paths, known error rates and strict review policies. GitHub Actions runs the suite on Python 3.12 and 3.13. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Eleven automated tests cover valid and invalid data, duplicate leakage, safe paths, known error rates, strict review policies and a repeatable demonstration launched outside the checkout. GitHub Actions runs the suite and demonstration on Python 3.12 and 3.13. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
