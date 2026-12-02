@@ -10,6 +10,14 @@ Three UTF-8 JSON Lines files: `train.jsonl`, `validation.jsonl`, `test.jsonl`. E
 
 The validator does not independently confirm that the original scan hash is truthful. Identical source hashes or identical crop bytes in different splits are errors. A document may contain multiple lines within the same split.
 
+Optional stronger export policy:
+
+```shell
+python -m htr_tools validate /path/to/line-dataset --require-reviewed --reject-uncertainty-markers
+```
+
+With `--require-reviewed`, missing `state` is an error. With `--reject-uncertainty-markers`, bracketed text containing `?`, `…` or `...` is an error, even if marked `reviewed`. Examples: `[?]`, `[name?]`, `[…]`, `[...]`. A question mark outside the brackets is not rejected by this check. These optional conventions do not certify review or detect every uncertain reading; see [REVIEW_WORKFLOW.md](REVIEW_WORKFLOW.md).
+
 Prediction format for `score`:
 
 ```json

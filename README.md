@@ -27,6 +27,14 @@ The demo refuses to overwrite an existing `.demo` directory. Run it once in a fr
 python -m htr_tools validate /path/to/line-dataset
 ```
 
+For exports that must explicitly declare review and contain no unresolved bracketed doubt markers:
+
+```shell
+python -m htr_tools validate /path/to/line-dataset --require-reviewed --reject-uncertainty-markers
+```
+
+This catches workflow mistakes such as a `reviewed` label that still contains `[name?]`; it does not prove that the transcription is correct. The default validation policy remains compatible with records that omit `state`. See [the assisted-reading and review workflow](docs/REVIEW_WORKFLOW.md) for conventions, synthetic examples and limits.
+
 The directory must contain `train.jsonl`, `validation.jsonl`, `test.jsonl` and the referenced local images. The validator reports:
 
 - Missing files, invalid records, empty labels, duplicate page/line identifiers and explicitly unreviewed annotations.
@@ -48,7 +56,7 @@ The underlying problem is practical: a model should be evaluated on unseen docum
 
 ## Development and contributions
 
-Six automated tests cover valid and invalid data, duplicate leakage, safe paths and known error rates. GitHub Actions runs the suite on Python 3.12 and 3.13. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Ten automated tests cover valid and invalid data, duplicate leakage, safe paths, known error rates and strict review policies. GitHub Actions runs the suite on Python 3.12 and 3.13. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

@@ -82,6 +82,43 @@ class ToolsTests(unittest.TestCase):
             stream.write(json.dumps(row)+'\n')
         self.assertTrue(any('duplicate page/line' in e for e in htr_tools.validate_dataset(self.dataset)['errors']))
 
+    def test_strict_review_requires_explicit_state_but_default_remains_compatible(self):
+        path=self.dataset/'train.jsonl'
+        row=json.loads(path.read_text(encoding='utf-8'))
+        del row['state']
+        path.write_text(json.dumps(row)+'\n',encoding='utf-8')
+        self.assertTrue(htr_tools.validate_dataset(self.dataset)['valid'])
+        report=htr_tools.validate_dataset(self.dataset,require_reviewed=True)
+        self.assertFalse(report['valid'])
+        self.assertTrue(any('explicit state=reviewed is required' in e for e in report['errors']))
+
+    def test_reviewed_label_cannot_hide_bracketed_uncertainty_under_strict_policy(self):
+        for text in ['Mr [Rolan?] arrives','A missing word [?]','Omitted [...] text','Omitted […] text']:
+            with self.subTest(text=text):
+                self.change('train',state='reviewed',text=text)
+                self.assertTrue(htr_tools.validate_dataset(self.dataset)['valid'])
+                report=htr_tools.validate_dataset(self.dataset,require_reviewed=True,reject_uncertainty_markers=True)
+                self.assertFalse(report['valid'])
+                self.assertTrue(any('unresolved bracketed' in e for e in report['errors']))
+
+    def test_ordinary_questions_and_editorial_brackets_are_not_automatically_rejected(self):
+        self.change('train',text='Where is [Paris]?')
+        report=htr_tools.validate_dataset(self.dataset,require_reviewed=True,reject_uncertainty_markers=True)
+        self.assertTrue(report['valid'])
+        self.assertEqual(report['policy'],dict(require_reviewed=True,reject_uncertainty_markers=True))
+
+    def test_strict_cli_fails_on_uncertainty_and_succeeds_after_reviewed_correction(self):
+        self.change('train',state='reviewed',text='Mr [Rolan?] arrives')
+        command=[sys.executable,'-m','htr_tools','validate',str(self.dataset),
+                 '--require-reviewed','--reject-uncertainty-markers']
+        before=subprocess.run(command,capture_output=True,text=True)
+        self.assertEqual(before.returncode,1)
+        self.assertFalse(json.loads(before.stdout)['valid'])
+        self.change('train',text='A synthetic reviewed sentence')
+        after=subprocess.run(command,capture_output=True,text=True)
+        self.assertEqual(after.returncode,0)
+        self.assertTrue(json.loads(after.stdout)['valid'])
+
 
 if __name__ == '__main__':
     unittest.main()

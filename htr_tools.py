@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import re
 import sys
 import unicodedata
 from pathlib import Path
@@ -25,7 +26,13 @@ def read_jsonl(path):
             yield number, record
 
 
-def validate_dataset(directory):
+def uncertainty_markers(text):
+    """Return bracketed doubt/omission markers, without flagging ordinary question marks."""
+    return [match.group(0) for match in re.finditer(r'\[[^\[\]\r\n]*\]', text)
+            if any(marker in match.group(0) for marker in ('?', '…', '...'))]
+
+
+def validate_dataset(directory, require_reviewed=False, reject_uncertainty_markers=False):
     root = Path(directory).resolve()
     errors, warnings = [], []
     counts = dict.fromkeys(SPLITS, 0)
@@ -61,6 +68,10 @@ def validate_dataset(directory):
                     errors.append(f'{location}: expected one text line per image')
                 if 'state' in row and row['state'] != 'reviewed':
                     errors.append(f'{location}: explicit annotation state is not reviewed')
+                elif require_reviewed and 'state' not in row:
+                    errors.append(f'{location}: explicit state=reviewed is required by this policy')
+                if reject_uncertainty_markers and uncertainty_markers(row['text']):
+                    errors.append(f'{location}: unresolved bracketed uncertainty/omission marker in text')
                 sha = row['source_sha256'].lower()
                 if len(sha) != 64 or any(c not in '0123456789abcdef' for c in sha):
                     errors.append(f'{location}: invalid source_sha256')
@@ -87,7 +98,8 @@ def validate_dataset(directory):
         if counts[split] == 0:
             warnings.append(f'{split} is empty; it cannot support its intended experiment role')
     return dict(valid=not errors, lines=counts, documents=len(documents), errors=errors,
-                warnings=warnings, limits=[
+                warnings=warnings, policy=dict(require_reviewed=require_reviewed,
+                    reject_uncertainty_markers=reject_uncertainty_markers), limits=[
                     'Does not verify transcription accuracy, handwriting identity or dataset rights.',
                     'Checks exact byte duplicates; visually similar or re-encoded copies may be missed.',
                     'Does not decode image content or verify the source hash against an original scan.',
@@ -138,11 +150,15 @@ def main(argv=None):
     commands = parser.add_subparsers(dest='command', required=True)
     validate = commands.add_parser('validate', help='Check manifests, files and cross-split leakage')
     validate.add_argument('directory')
+    validate.add_argument('--require-reviewed', action='store_true',
+                          help='Require an explicit state=reviewed on every record')
+    validate.add_argument('--reject-uncertainty-markers', action='store_true',
+                          help='Reject bracketed ? or ellipsis markers such as [name?] or [...]')
     score = commands.add_parser('score', help='Compute CER and WER for reference/prediction pairs')
     score.add_argument('predictions')
     args = parser.parse_args(argv)
     try:
-        result = validate_dataset(args.directory) if args.command == 'validate' else score_predictions(args.predictions)
+        result = validate_dataset(args.directory, args.require_reviewed, args.reject_uncertainty_markers) if args.command == 'validate' else score_predictions(args.predictions)
     except (ValueError, OSError) as exc:
         print(json.dumps({'error':str(exc)}, ensure_ascii=False))
         return 2

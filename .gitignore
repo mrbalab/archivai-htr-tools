@@ -9,6 +9,7 @@
 !examples/
 !examples/create_demo.py
 !examples/predictions.jsonl
+!examples/review-stages.jsonl
 !tests/
 !tests/test_tools.py
 !.github/
@@ -18,3 +19,4 @@
 !docs/FORMAT.md
 !docs/SCOPE.md
 !docs/LICENSING.md
+!docs/REVIEW_WORKFLOW.md
