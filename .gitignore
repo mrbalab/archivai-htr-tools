@@ -1,0 +1,20 @@
+# Explicit publication allowlist: local data are ignored by default.
+*
+!.gitignore
+!README.md
+!CONTRIBUTING.md
+!SECURITY.md
+!LICENSE
+!htr_tools.py
+!examples/
+!examples/create_demo.py
+!examples/predictions.jsonl
+!tests/
+!tests/test_tools.py
+!.github/
+!.github/workflows/
+!.github/workflows/tests.yml
+!docs/
+!docs/FORMAT.md
+!docs/SCOPE.md
+!docs/LICENSING.md
